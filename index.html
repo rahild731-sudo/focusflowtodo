@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>FocusFlow · To Do</title>
+  <!-- Android PWA meta -->
+  <meta name="theme-color" content="#1e2a3e" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121826" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="data:application/manifest+json,{
+    %22name%22:%22FocusFlow%22,
+    %22short_name%22:%22FocusFlow%22,
+    %22start_url%22:%22.%22,
+    %22display%22:%22standalone%22,
+    %22background_color%22:%22%23f0f4fa%22,
+    %22theme_color%22:%22%232c6e9e%22
+  }">
+  <style>
+    /* Your exact same CSS from previous version */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+      background: var(--bg-page);
+      padding: 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Light theme (default) */
+    :root {
+      --bg-page: #f0f4fa;
+      --card-bg: #ffffff;
+      --text-primary: #1e2a3e;
+      --text-secondary: #5b6e8c;
+      --border-light: #e9edf2;
+      --accent: #2c6e9e;
+      --accent-hover: #1f5a83;
+      --accent-soft: #eef2fc;
+      --delete-hover: #fee9e6;
+      --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.04), 0 2px 4px rgba(0, 0, 0, 0.02);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.06);
+      --placeholder: #8f9eb2;
+    }
+
+    body[data-theme="dark"] {
+      --bg-page: #121826;
+      --card-bg: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #9aaec9;
+      --border-light: #2d3a4e;
+      --accent: #5a9bcf;
+      --accent-hover: #6faee0;
+      --accent-soft: #2a3649;
+      --delete-hover: #3c2a2a;
+      --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.4);
+      --placeholder: #6c7e9e;
+    }
+
+    /* main card */
+    .task-app {
+      max-width: 650px;
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: 2rem;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      backdrop-filter: blur(0px);
+    }
+
+    /* header */
+    .app-header {
+      padding: 1.5rem 1.8rem 0.6rem 1.8rem;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+    }
+
+    h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent), #3f7fb0);
+      background-clip: text;
+      -webkit-background-clip: text;
+      color: transparent;
+      letter-spacing: -0.3px;
+    }
+
+    .theme-toggle {
+      background: var(--accent-soft);
+      border: none;
+      font-size: 1.4rem;
+      padding: 0.5rem 0.8rem;
+      border-radius: 3rem;
+      cursor: pointer;
+      transition: 0.2s;
+      line-height: 1;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .theme-toggle:active {
+      transform: scale(0.94);
+    }
+
+    .tagline {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      padding: 0 1.8rem 0.8rem 1.8rem;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    /* input area */
+    .input-section {
+      padding: 1.3rem 1.8rem 0.5rem 1.8rem;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 0.85rem 1.2rem;
+      border: 1.5px solid var(--border-light);
+      border-radius: 1.6rem;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: var(--card-bg);
+      color: var(--text-primary);
+      transition: all 0.2s;
+    }
+
+    .task-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(44, 110, 158, 0.2);
+    }
+
+    .add-btn {
+      background: var(--accent);
+      border: none;
+      padding: 0.85rem 1.5rem;
+      border-radius: 2rem;
+      color: white;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .add-btn:active {
+      transform: scale(0.96);
+    }
+
+    .add-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .error-msg {
+      font-size: 0.7rem;
+      color: #e07c7c;
+      margin-top: 0.5rem;
+      margin-left: 1rem;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    /* stats & actions */
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem 1.8rem 0.2rem 1.8rem;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .task-stats {
+      background: var(--accent-soft);
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .clear-completed {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0.3rem 0.9rem;
+      border-radius: 40px;
+      transition: all 0.2s;
+    }
+
+    .clear-completed:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .clear-completed:active {
+      transform: scale(0.96);
+    }
+
+    /* task list */
+    .task-list-container {
+      padding: 0.4rem 1.8rem 1.8rem 1.8rem;
+    }
+
+    .task-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .task-item {
+      background: var(--card-bg);
+      border: 1px solid var(--border-light);
+      border-radius: 1.3rem;
+      padding: 0.8rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .task-item:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-md);
+    }
+
+    .task-check {
+      width: 1.2rem;
+      height: 1.2rem;
+      cursor: pointer;
+      accent-color: var(--accent);
+    }
+
+    .task-text {
+      flex: 1;
+      font-size: 0.95rem;
+      font-weight: 480;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .completed-task .task-text {
+      text-decoration: line-through;
+      color: var(--text-secondary);
+      opacity: 0.7;
+    }
+
+    .delete-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.1rem;
+      cursor: pointer;
+      opacity: 0.55;
+      transition: 0.2s;
+      padding: 0.2rem 0.5rem;
+      border-radius: 2rem;
+      color: var(--text-secondary);
+      line-height: 1;
+    }
+
+    .delete-btn:hover {
+      opacity: 1;
+      color: #e06c6c;
+      background: var(--delete-hover);
+      transform: scale(1.02);
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 2.4rem 1rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      background: var(--accent-soft);
+      border-radius: 1.8rem;
+      border: 1px dashed var(--border-light);
+    }
+
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      border-top: 1px solid var(--border-light);
+      padding: 1rem;
+      color: var(--text-secondary);
+      background: var(--card-bg);
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 1rem;
+      }
+      .input-group {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .add-btn {
+        justify-content: center;
+      }
+      .app-header, .input-section, .task-list-container {
+        padding-left: 1.2rem;
+        padding-right: 1.2rem;
+      }
+      .stats-bar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body data-theme="light">
+<div class="task-app">
+  <div class="app-header">
+    <h1>FocusFlow</h1>
+    <button class="theme-toggle" id="themeToggle" aria-label="Dark/Light mode">☀️</button>
+  </div>
+  <div class="tagline">Streamline, prioritize, achieve — Samsung‑smooth clarity.</div>
+
+  <div class="input-section">
+    <div class="input-group">
+      <input type="text" id="taskInput" class="task-input" placeholder="Write a new task..." autocomplete="off">
+      <button id="addTaskBtn" class="add-btn">+ Add Task</button>
+    </div>
+    <div id="errorMsg" class="error-msg"></div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="task-stats" id="taskStats">📋 0 remaining</div>
+    <button id="clearCompletedBtn" class="clear-completed">✓ Clear completed</button>
+  </div>
+
+  <div class="task-list-container">
+    <ul id="taskList" class="task-list"></ul>
+  </div>
+  <footer>✨ FocusFlow · persistent storage · fluid dark/light mode</footer>
+</div>
+
+<script>
+  // ----- state & storage -----
+  let tasks = [];
+
+  // DOM elements
+  const taskListEl = document.getElementById('taskList');
+  const taskInput = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addTaskBtn');
+  const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+  const taskStatsSpan = document.getElementById('taskStats');
+  const errorMsgDiv = document.getElementById('errorMsg');
+  const themeToggleBtn = document.getElementById('themeToggle');
+
+  // helper: temporary error message
+  let errorTimeout;
+  function showError(msg) {
+    if (errorTimeout) clearTimeout(errorTimeout);
+    errorMsgDiv.textContent = msg;
+    errorMsgDiv.style.opacity = '1';
+    errorTimeout = setTimeout(() => {
+      errorMsgDiv.style.opacity = '0';
+    }, 2000);
+  }
+
+  // localStorage
+  function saveTasks() {
+    localStorage.setItem('focusflow_tasks', JSON.stringify(tasks));
+  }
+
+  function loadTasks() {
+    const stored = localStorage.getItem('focusflow_tasks');
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          tasks = parsed;
+          return;
+        }
+      } catch(e) {}
+    }
+    // demo tasks for fresh start (professional showcase)
+    tasks = [
+      { id: Date.now() + 101, text: "Review project roadmap", completed: false },
+      { id: Date.now() + 102, text: "Prepare weekly sync notes", completed: false },
+      { id: Date.now() + 103, text: "Explore FocusFlow dark mode", completed: true }
+    ];
+    saveTasks();
+  }
+
+  // update remaining count
+  function updateStats() {
+    const total = tasks.length;
+    const remaining = tasks.filter(t => !t.completed).length;
+    if (total === 0) {
+      taskStatsSpan.innerHTML = `📭 0 tasks · all clear`;
+    } else {
+      taskStatsSpan.innerHTML = `📋 ${remaining} remaining  •  ✔️ ${total - remaining}/${total} done`;
+    }
+  }
+
+  // render list using innerHTML + delegation (smooth & compact)
+  function renderTasks() {
+    if (!taskListEl) return;
+    if (tasks.length === 0) {
+      taskListEl.innerHTML = `<li class="empty-message">✨ No tasks yet — add your first task above ✨</li>`;
+      updateStats();
+      return;
+    }
+
+    let html = '';
+    tasks.forEach(task => {
+      const checkedAttr = task.completed ? 'checked' : '';
+      const completedClass = task.completed ? 'completed-task' : '';
+      html += `
+        <li class="task-item ${completedClass}" data-id="${task.id}">
+          <input type="checkbox" class="task-check" ${checkedAttr}>
+          <span class="task-text">${escapeHtml(task.text)}</span>
+          <button class="delete-btn" aria-label="Delete task">✖</button>
+        </li>
+      `;
+    });
+    taskListEl.innerHTML = html;
+    updateStats();
+  }
+
+  // simple escape to prevent XSS
+  function escapeHtml(str) {
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+      return c;
+    });
+  }
+
+  // task actions
+  function addNewTask() {
+    const raw = taskInput.value;
+    const text = raw.trim();
+    if (text === "") {
+      showError("⛔ Task cannot be empty — write something meaningful.");
+      taskInput.value = "";
+      taskInput.focus();
+      return;
+    }
+    const newTask = {
+      id: Date.now() + Math.floor(Math.random() * 10000),
+      text: text,
+      completed: false,
+    };
+    tasks.push(newTask);
+    saveTasks();
+    renderTasks();
+    taskInput.value = "";
+    taskInput.focus();
+  }
+
+  function deleteTaskById(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    saveTasks();
+    renderTasks();
+  }
+
+  function toggleComplete(id) {
+    const task = tasks.find(t => t.id === id);
+    if (task) {
+      task.completed = !task.completed;
+      saveTasks();
+      renderTasks();
+    }
+  }
+
+  function clearCompleted() {
+    const hadCompleted = tasks.some(t => t.completed);
+    if (!hadCompleted) {
+      showError("🎉 No completed tasks to clear.");
+      return;
+    }
+    tasks = tasks.filter(t => !t.completed);
+    saveTasks();
+    renderTasks();
+  }
+
+  // event delegation (delete & checkbox)
+  function handleListClick(e) {
+    const target = e.target;
+    const taskItem = target.closest('.task-item');
+    if (!taskItem) return;
+    const taskId = Number(taskItem.getAttribute('data-id'));
+
+    if (target.classList.contains('delete-btn')) {
+      e.stopPropagation();
+      deleteTaskById(taskId);
+      return;
+    }
+
+    if (target.classList.contains('task-check')) {
+      e.stopPropagation();
+      toggleComplete(taskId);
+      return;
+    }
+  }
+
+  // ---- THEME toggling (Samsung smooth + localStorage) ----
+  function initTheme() {
+    const savedTheme = localStorage.getItem('focusflow_theme');
+    if (savedTheme === 'dark') {
+      document.body.setAttribute('data-theme', 'dark');
+      themeToggleBtn.textContent = '🌙';
+    } else if (savedTheme === 'light') {
+      document.body.setAttribute('data-theme', 'light');
+      themeToggleBtn.textContent = '☀️';
+    } else {
+      // default light
+      document.body.setAttribute('data-theme', 'light');
+      themeToggleBtn.textContent = '☀️';
+      localStorage.setItem('focusflow_theme', 'light');
+    }
+  }
+
+  function toggleTheme() {
+    const current = document.body.getAttribute('data-theme');
+    if (current === 'light') {
+      document.body.setAttribute('data-theme', 'dark');
+      themeToggleBtn.textContent = '🌙';
+      localStorage.setItem('focusflow_theme', 'dark');
+    } else {
+      document.body.setAttribute('data-theme', 'light');
+      themeToggleBtn.textContent = '☀️';
+      localStorage.setItem('focusflow_theme', 'light');
+    }
+  }
+
+  // ---- event binding & init ----
+  function initApp() {
+    loadTasks();
+    renderTasks();
+    initTheme();
+
+    addBtn.addEventListener('click', addNewTask);
+    taskInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addNewTask();
+      }
+    });
+    clearCompletedBtn.addEventListener('click', clearCompleted);
+    taskListEl.addEventListener('click', handleListClick);
+    themeToggleBtn.addEventListener('click', toggleTheme);
+    taskInput.focus();
+  }
+
+  initApp();
+</script>
+</body>
+</html>
